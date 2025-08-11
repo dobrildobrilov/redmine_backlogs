@@ -130,7 +130,7 @@ RB.Backlog = RB.Object.create({
           menu.find('.add_new_sprint').bind('mouseup', self.handleNewSprintClick);
         }
         // capture 'click' instead of 'mouseup' so we can preventDefault();
-        menu.find('.show_burndown_chart').bind('click', function(ev){ self.showBurndownChart(ev, null); });
+        menu.find('.show_burndown_chart').bind('click', function(ev){ self.showBurndownChart(ev); });
       }
     });
   },
@@ -162,6 +162,9 @@ RB.Backlog = RB.Object.create({
       }
     }
 
+    //Enable new sprints
+    RB.$('#stories-for-').sortable('enable');
+
     //disable release backlogs
     RB.$('#product_backlog_container .release_backlog .stories').sortable('disable');
     if (RB.constants.project_releases[storyProject]) {
@@ -177,6 +180,9 @@ RB.Backlog = RB.Object.create({
 
     //get the ui hint up to the header
     RB.$('.ui-sortable-disabled').parent('.backlog').addClass('rb-sortable-disabled');
+
+	// disable locked sprints
+    RB.$('.stories.locked').sortable('disable');
   },
 
   mouseUp: function(event) {
@@ -188,7 +194,7 @@ RB.Backlog = RB.Object.create({
       ui.item.addClass("dragging");
     } else {
       // for IE    
-      ui.item.draggable('enabled');
+      ui.item.draggable();
     }
     ui.item.data('dragging', 'true');
   },
@@ -276,7 +282,7 @@ RB.Backlog = RB.Object.create({
     var story = RB.$('#story_template').children().first().clone();
     if(project_id) {
       RB.$('#project_id_options').empty();
-      RB.$('#project_id_options').append('<option value="'+project_id+'">'+project_id+'</option>');
+      RB.$('#project_id_options').append('<option value="'+project_id+'" selected="selected">'+project_id+'</option>');
     }
     
     if (RB.constants.new_story_position == 'bottom') {
@@ -288,7 +294,7 @@ RB.Backlog = RB.Object.create({
     o.edit();
     story.find('.editor' ).first().focus();
     RB.$('html,body').animate({
-        scrollTop: story.find('.subject.editor').first().offset().top-100
+        scrollTop: story.find('.editor').first().offset().top-100
         }, 200);
   },
   
@@ -326,16 +332,13 @@ RB.Backlog = RB.Object.create({
     sprint_points.qtip('option', 'content.text', tracker_summary);
   },
 
-  showBurndownChart: function(event, sprint_id){
+  showBurndownChart: function(event){
     event.preventDefault();
     if (RB.$("#charts").length === 0){
       RB.$( document.createElement("div") ).attr('id', "charts").appendTo("body");
     }
-    if(!sprint_id) {
-      sprint_id = this.getSprint().data('this').getID();
-    }
     RB.$('#charts').html( "<div class='loading'>Loading data...</div>");
-    RB.$('#charts').load( RB.urlFor('show_burndown_embedded', { id: sprint_id }) );
+    RB.$('#charts').load( RB.urlFor('show_burndown_embedded', { id: this.getSprint().data('this').getID() }) );
     RB.$('#charts').dialog({ 
                           buttons: { "Close": function() { RB.$('#charts').dialog("close"); } },
                           height: 590,

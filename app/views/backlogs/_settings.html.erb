@@ -119,12 +119,6 @@
 </p>
 
 <p>
-  <%= content_tag(:label, l(:backlogs_show_redmine_std_header)) %>
-  <%= check_box_tag("settings[show_redmine_std_header]", 'enabled',
-      Backlogs.setting[:show_redmine_std_header]) %><span><%= l(:backlogs_not_all_themes_are_supported) %></span>
-</p>
-
-<p>
   <%= content_tag(:label, l(:backlogs_scrum_stats_menu_position)) %>
   <%= radio_button_tag("settings[scrum_stats_menu_position]", 'top', Backlogs.setting[:scrum_stats_menu_position].nil? || Backlogs.setting[:scrum_stats_menu_position] == 'top') %><%= l(:backlogs_scrum_stats_menu_top) %>
   <%= radio_button_tag("settings[scrum_stats_menu_position]", 'application', Backlogs.setting[:scrum_stats_menu_position] == 'application') %><%= l(:backlogs_scrum_stats_menu_application) %>
@@ -273,7 +267,7 @@
                     ['10', '10000'],
                     ['30', '30000'],
                     ['60', '60000'],
-                ], Backlogs.setting[:autorefresh_wait]), include_blank: true) %>
+                ], Backlogs.setting[:autorefresh_wait])) %>
 </p>
 
 <p>
@@ -285,14 +279,6 @@
   <%= content_tag(:label, l(:rb_show_project_name)) %>
   <%= check_box_tag("settings[show_project_name]",'enabled',
             Backlogs.setting[:show_project_name]) %>
-</p>
-<p>
-  <%= content_tag(:label, l(:rb_taskboard_view_story_order)) %>
-  <%= select_tag("settings[taskboard_view_story_order]",
-            options_for_select([
-                  [l(:rb_label_taskboard_view_story_order_by_position), 'position'],
-                  [l(:rb_label_taskboard_view_story_order_by_alpha),    'alpha']
-                ], Backlogs.setting[:taskboard_view_story_order])) %>
 </p>
 </fieldset>
 

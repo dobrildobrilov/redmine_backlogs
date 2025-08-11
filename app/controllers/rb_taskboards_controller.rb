@@ -1,7 +1,6 @@
 include RbCommonHelper
 
 class RbTaskboardsController < RbApplicationController
-  unloadable
 
   def show
     stories = @sprint.stories

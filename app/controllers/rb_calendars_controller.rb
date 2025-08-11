@@ -1,7 +1,6 @@
 require 'icalendar'
 
 class RbCalendarsController < RbApplicationController
-  unloadable
 
   case Backlogs.platform
     when :redmine

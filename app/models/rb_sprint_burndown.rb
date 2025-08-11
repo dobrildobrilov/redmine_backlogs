@@ -5,8 +5,8 @@ class RbSprintBurndown < ActiveRecord::Base
   self.table_name = 'rb_sprint_burndown'
   belongs_to :version
 
-  serialize :stories, Array
-  serialize :burndown, Hash
+  attribute :stories, :json, default: []
+  attribute :burndown, :json, default: {}
   after_initialize :init
 
   def direction
@@ -80,9 +80,19 @@ class RbSprintBurndown < ActiveRecord::Base
 
   def cached_burndown
     cb = read_attribute(:burndown)
+
+    if cb.is_a?(String)
+      cb = JSON.parse(cb) rescue YAML.safe_load(cb) rescue {}
+    end
+
+    if cb.is_a?(Hash)
+      cb = cb.deep_symbolize_keys
+    end
+
     return cb unless cb.nil? || cb.empty?
     get_burndown
   end
+
 
   def get_burndown
     return @_burndown if defined?(@_burndown)

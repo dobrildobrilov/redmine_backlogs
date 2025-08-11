@@ -24,7 +24,6 @@ class ApplicationController
   end
 end
 class Object
-  def unloadable
   end
 end
 

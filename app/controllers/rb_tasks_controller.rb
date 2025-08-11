@@ -1,7 +1,6 @@
 include RbCommonHelper
 
 class RbTasksController < RbApplicationController
-  unloadable
 
   def create
     params.permit!

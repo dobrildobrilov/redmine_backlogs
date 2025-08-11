@@ -1,5 +1,4 @@
 class RbQueriesController < RbApplicationController
-  unloadable
 
   def show
     @query = IssueQuery.new(:name => "_")

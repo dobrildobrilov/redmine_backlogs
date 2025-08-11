@@ -18,7 +18,7 @@
   </ul>
   <% end %>
 <% end %>
-<%= form_tag({}, :data => {:cm_url => issues_context_menu_path}) do -%>
+<%= form_tag({}) do -%>
 <% issues.to_a.sort!{|a,b|a.position <=> b.position}
    sum_points = 0.0
 %>

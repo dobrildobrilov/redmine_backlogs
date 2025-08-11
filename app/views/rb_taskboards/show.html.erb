@@ -2,26 +2,41 @@
 <%# early javascript before common.hs %>
 <%- controller.rb_jquery_plugins = capture do %>
   <%= javascript_include_tag(
-    'jquery/jquery.multiselect.js', 'jquery/jquery.qtip.pack.js', 'jquery/jquery.qtip.setup.js',
-     :plugin => 'redmine_backlogs')
+    'jquery/jquery.qtip.pack.js',
+    'jquery/jquery.qtip.setup.js',
+
+
+    'jquery/jquery.multiselect.js',
+    :plugin => 'redmine_backlogs')
   %>
 <%- end %>
-<% content_for :head_tags do %>
+<% content_for :header_tags do %>
+  <script type="text/javascript"
+          src="<%= url_for(:controller => 'rb_server_variables',
+                           :action => 'sprint',
+                           :sprint_id => @sprint.id,
+                           :context => 'taskboard',
+                           :format => 'js') %>">
+  </script>
+
   <%= javascript_include_tag(
-    'show_main', 'board_updater', 'taskboard_updater', 'taskboard', 'model', 'issue', 'task', 'impediment',
+    'show_main',
+    'board_updater',
+    'taskboard_updater',
+    'taskboard',
+    'model',
+    'issue',
+    'task',
+    'impediment',
      :plugin => 'redmine_backlogs')
   %>
+
+
   <%= stylesheet_link_tag 'jquery/jquery.qtip.css', :plugin => 'redmine_backlogs' %>
   <%= stylesheet_link_tag 'jquery/jquery.multiselect.css', :plugin => 'redmine_backlogs' %>
   <%= stylesheet_link_tag 'taskboard.css', :plugin => 'redmine_backlogs', :media => 'print,screen' %>
   <%= stylesheet_link_tag 'taskboard_print.css', :plugin => 'redmine_backlogs', :media => 'print' %>
 
-  <script type="text/javascript"
-          src="<%= url_for(:controller => 'rb_server_variables',
-                           :action => 'sprint', :sprint_id => @sprint.id,
-                           :context => 'taskboard',
-                           :format => 'js') %>">
-  </script>
   <%# Usability: display default cursor if tasks cannot be dragged %>
   <% unless User.current.allowed_to?(:update_tasks, @project) %>
     <style type="text/css">
@@ -31,10 +46,6 @@
 <% end %>
 
 <% content_for :breadcrumbs do %>
-  <% unless Backlogs.setting[:show_redmine_std_header] %>
-    <%= link_to l(:label_master_backlog), :controller => "rb_master_backlogs", :action => "show", :project_id => @project %>
-    <%= breadcrumb_separator %>
-  <% end %>
   <%= h @sprint.name %>
 <% end %>
 
@@ -42,14 +53,9 @@
 <span id="userselect">
 <ul style="list-style:none; margin:0px">
   <li><label>
-    <select class="userfilter" name="filter-user-selection" multiple="multiple" title="User selection">
+    <select class="userfilter" size="5" name="filter-user-selection" multiple="multiple" title="User selection">
       <option value='s'>Show empty Stories</option>
       <option value='c'>Show closed Stories</option>
-      <optgroup label="Priorities">
-      <% IssuePriority.where(active: true).order(:position).each do |priority| %>
-        <option value="p<%= priority.id %>"> <%= priority.name %></option>
-      <% end %>
-      </optgroup>
       <optgroup label="Users">
       <% @project.assignable_users.sort.each do |member| %>
         <option value="<%= member.id %>"> <%= member.name %></option>
@@ -106,9 +112,7 @@
   </table>
 
   <table id="tasks" class="board" cellspacing="0">
-    <%- stories = @sprint.stories
-        stories = stories.reorder("issues.subject") if Backlogs.setting[:taskboard_view_story_order] == 'alpha'
-        stories.each do |story| %>
+    <%- @sprint.stories.each do |story| %>
     <tr id="swimlane-<%= story.id %>" class="story-swimlane">
       <td>
         <div class="story <%= mark_if_closed(story) %>" <%= build_inline_style(story).html_safe %>>
@@ -165,10 +169,10 @@
     <%= users_assignable_options_for_select(@project.assignable_users) %>
   </select>
   <div id="task_template">
-    <%= render partial: "rb_tasks/task", object: RbTask.new %>
+    <%= render :partial => "rb_tasks/task", :object => RbTask.new %>
   </div>
   <div id="impediment_template">
-    <%= render partial: "rb_impediments/impediment", object: RbTask.new %>
+    <%= render :partial => "rb_impediments/impediment", :object => RbTask.new %>
   </div>
   <!-- end of templates -->
   <div id="issue_editor"> </div>

@@ -1,7 +1,6 @@
 include RbCommonHelper
 
 class RbHooksRenderController < RbApplicationController
-  unloadable
 
   def view_issues_sidebar
     locals = {

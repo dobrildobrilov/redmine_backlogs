@@ -15,6 +15,5 @@ module BacklogsProjectsHelperPatch
 end
 
 module ProjectsHelper
-  unloadable
   prepend BacklogsProjectsHelperPatch
 end

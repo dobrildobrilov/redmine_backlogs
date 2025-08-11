@@ -3,7 +3,6 @@ require 'prawn'
 include RbCommonHelper
 
 class RbStoriesController < RbApplicationController
-  unloadable
   include BacklogsPrintableCards
 
   def index

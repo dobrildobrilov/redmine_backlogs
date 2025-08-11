@@ -1,7 +1,6 @@
 require 'date'
 
 class RbSprint < Version
-  unloadable
 
   validate :start_and_end_dates
   validate :duration_3months
