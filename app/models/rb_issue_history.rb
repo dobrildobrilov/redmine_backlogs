@@ -99,12 +99,54 @@ class RbIssueHistory < ActiveRecord::Base
   end
 
   def expand
-    # return a history array without gaps. If history has gaps, fill them with consecutive copies of each gap start day
-    ((0..self.history.size - 2).to_a.collect{|i|
-      (self.history[i][:date] .. self.history[i+1][:date] - 1).to_a.collect{|d|
-        self.history[i].merge(:date => d)
+    # Defensive expand:
+    # - accept symbol or string keys
+    # - drop invalid/nil dates
+    # - collapse same-day duplicates (last wins)
+    # - guard against reversed/equal dates
+    hist = Array(self.history).map do |h|
+      d = h[:date] || h["date"]
+      next nil if d.nil? || d.to_s.strip.empty?
+      begin
+        date = d.is_a?(Date) ? d : Date.parse(d.to_s)
+      rescue ArgumentError
+        next nil
+      end
+      {
+        :date            => date,
+        :estimated_hours => h[:estimated_hours] || h["estimated_hours"],
+        :story_points    => h[:story_points]    || h["story_points"],
+        :remaining_hours => h[:remaining_hours] || h["remaining_hours"],
+        :tracker         => h[:tracker]         || h["tracker"],
+        :sprint          => h[:sprint]          || h["sprint"],
+        :release         => h[:release]         || h["release"],
+        :status_id       => h[:status_id]       || h["status_id"],
+        :status_open     => h[:status_open]     || h["status_open"],
+        :status_success  => h[:status_success]  || h["status_success"],
+        :origin          => h[:origin]          || h["origin"],
+        :hours           => h[:hours]           || h["hours"]
       }
-    } + [self.history[-1]]).flatten
+    end.compact
+
+    # Dedupe by date (last write wins), keep chronological order
+    by_date = {}
+    hist.each { |x| by_date[x[:date]] = x }
+    hist = by_date.values.sort_by { |x| x[:date] }
+    return hist if hist.length <= 1
+
+    out = []
+    (0...(hist.length - 1)).each do |i|
+      curr = hist[i]
+      nxt  = hist[i + 1]
+      next if curr.nil? || nxt.nil? || curr[:date].nil? || nxt[:date].nil?
+      if nxt[:date] <= curr[:date]
+        out << curr
+        next
+      end
+      (curr[:date]..(nxt[:date] - 1)).each { |d| out << curr.merge(:date => d) }
+    end
+    out << hist.last
+    out
   end
 
   def self.rebuild_issue(issue, status=nil)
@@ -158,8 +200,10 @@ class RbIssueHistory < ActiveRecord::Base
       }
     }
 
-    if ActiveRecord::Base.connection.tables.include?('rb_journals')
-      RbJournal.all(:conditions => ['issue_id=?', issue.id], :order => 'timestamp asc').each{|j|
+    if ActiveRecord::Base.connection.data_source_exists?('rb_journals')
+      RbJournal.where(:issue_id => issue.id)
+               .order('timestamp ASC')
+               .each do |j|
         date = j.timestamp.to_date
         full_journal[date] ||= {}
         case j.property
@@ -183,7 +227,7 @@ class RbIssueHistory < ActiveRecord::Base
           else nil
           end
         }
-      }
+      end
     end
 
     full_journal[issue.updated_on.to_date] = {
@@ -334,7 +378,14 @@ class RbIssueHistory < ActiveRecord::Base
 
   def init_history
     self.history ||= []
-    _issue = self.issue
+    raw = self.history
+    raw = (JSON.parse(raw) rescue raw) if raw.is_a?(String)  # unwrap JSON strings
+    raw = Array(raw).flatten                                # flatten nested arrays
+    raw = raw.select { |e| e.is_a?(Hash) }                  # keep only hashes
+    self.history = raw
+
+    _issue = self.issue || Issue.find_by(id: self.issue_id)
+    return if _issue.nil? # guard against orphaned rows
 
     _statuses ||= self.class.statuses
     current = {
@@ -355,7 +406,12 @@ class RbIssueHistory < ActiveRecord::Base
     todo = []
     _today = self.class.burndown_timezone.now.to_date # current date in terms of burndown day boundary
     todo << _today.yesterday if self.history.size == 0
-    todo << _today if self.history.size == 0 || self.history[-1][:date] != _today
+
+    # read last date via symbol OR string key to avoid false duplicates
+    last = self.history[-1]
+    last_date = last && (last[:date] || last["date"])
+    todo << _today if self.history.size == 0 || last_date != _today
+
     if todo.size > 0
       todo.each{|date|
         self.history << {:date => date}.merge(current)
